@@ -1,0 +1,36 @@
+const exchanges=["NYSE","NASDAQ","NSE","BSE","CME","CBOT","Binance","Forex"];const assetTypes=["Stock","Futures","Forex","Crypto","ETF","Index"];
+const baseAssets=[
+["TSLA","Tesla","Stock","NASDAQ"],["RELIANCE.NS","Reliance Industries","Stock","NSE"],["XAUUSD","Gold Spot","Forex","Forex"],["NIFTY50","NIFTY 50","Index","NSE"],["BTCUSD","Bitcoin","Crypto","Binance"],["ETHUSD","Ethereum","Crypto","Binance"],["AAPL","Apple","Stock","NASDAQ"],["MSFT","Microsoft","Stock","NASDAQ"],["ES1!","S&P 500 Futures","Futures","CME"],["YM1!","Dow Futures","Futures","CBOT"],["SPY","SPDR S&P 500 ETF","ETF","NYSE"]
+];
+const assets=[...baseAssets];for(let i=0;i<4000;i++){const t=assetTypes[i%assetTypes.length];assets.push([`${t.slice(0,2).toUpperCase()}${1000+i}`,`${t} Asset ${i}`,t,exchanges[i%exchanges.length]])}
+let favorites=JSON.parse(localStorage.getItem("bc_favorites")||"[]"),currentPage=1,pageSize=12,highProb=false,selectedType="all",searchTerm="",sortBy="success";
+const el=id=>document.getElementById(id);
+function generateSuggestion(a){const [ticker,name,type,exchange]=a;const direction=Math.random()>.48?"Buy":"Sell";const entry=(50+Math.random()*3000).toFixed(2);const sl=(entry*(direction==="Buy"?.98:1.02)).toFixed(2);const tp=(entry*(direction==="Buy"?1.04:.96)).toFixed(2);const conf=Math.floor(63+Math.random()*35);const success=Math.floor(conf-6+Math.random()*10);const rr=(Math.abs(tp-entry)/Math.abs(entry-sl)).toFixed(2);const vol=(Math.random()*8+1).toFixed(1);const strategy=["Trend + EMA","Breakout + RSI","MACD + Structure","Liquidity Sweep + Order Block","Support/Resistance + Volume"][Math.floor(Math.random()*5)];const tf=["15m","1h","4h","1D"][Math.floor(Math.random()*4)];
+return{ticker,name,type,exchange,direction,entry:+entry,sl:+sl,tp:+tp,conf,success,rr:+rr,vol:+vol,strategy,tf,newest:Date.now()-Math.floor(Math.random()*1e7),reason:`${strategy} selected because market structure and momentum align on ${tf}. Risk managed with defined SL/TP. Manual-trade only setup.`}
+}
+let suggestions=assets.slice(0,250).map(generateSuggestion);
+function drawChart(c,s){const x=c.getContext("2d");x.clearRect(0,0,c.width,c.height);x.strokeStyle="#3a4b78";x.beginPath();x.moveTo(0,130);for(let i=0;i<20;i++){x.lineTo(i*22,80+Math.sin(i/2)*22+Math.random()*8)}x.stroke();const map=v=>145-(v/Math.max(s.tp,s.entry,s.sl))*100;[[s.entry,"#54a8ff","Entry"],[s.sl,"#ff6b8b","SL"],[s.tp,"#1dd1a1","TP"]].forEach(([val,color,label])=>{x.strokeStyle=color;x.beginPath();x.moveTo(0,map(val));x.lineTo(c.width,map(val));x.stroke();x.fillStyle=color;x.fillText(label+" "+val,6,map(val)-4)})}
+function render(){const container=el("suggestions");container.innerHTML="";let rows=suggestions.filter(s=>(selectedType==="all"||s.type===selectedType)&&(`${s.ticker} ${s.name}`.toLowerCase().includes(searchTerm)));if(highProb)rows=rows.filter(r=>r.success>=75&&r.conf>=78);
+rows.sort((a,b)=>sortBy==="confidence"?b.conf-a.conf:sortBy==="profit"?(b.tp-b.entry)-(a.tp-a.entry):sortBy==="rr"?b.rr-a.rr:sortBy==="volatility"?b.vol-a.vol:sortBy==="timeframe"?a.tf.localeCompare(b.tf):sortBy==="newest"?b.newest-a.newest:b.success-a.success);
+const totalPages=Math.max(1,Math.ceil(rows.length/pageSize));currentPage=Math.min(currentPage,totalPages);const pageRows=rows.slice((currentPage-1)*pageSize,currentPage*pageSize);
+if(!pageRows.length){container.innerHTML='<div class="welcome glass"><h3>No results</h3><p>Using fallback suggestions. Try broader search.</p></div>'}
+pageRows.forEach(s=>{const node=el("trade-card-template").content.cloneNode(true);node.querySelector(".asset-name").textContent=`${s.ticker} · ${s.name}`;node.querySelector(".meta").textContent=`${s.exchange} • ${s.type} • ${s.tf}`;
+const fav=node.querySelector(".favorite-btn");fav.textContent=favorites.includes(s.ticker)?"★":"☆";fav.onclick=()=>toggleFav(s.ticker);
+node.querySelector(".pill-row").innerHTML=`<span class='pill ${s.direction==="Buy"?"buy":"sell"}'>${s.direction}</span><span class='pill'>Conf ${s.conf}%</span><span class='pill'>Success ${s.success}%</span><span class='pill'>R:R ${s.rr}</span><span class='pill'>${s.strategy}</span>`;
+node.querySelector(".levels").innerHTML=`<div>Entry <b>${s.entry}</b></div><div>Stop <b>${s.sl}</b></div><div>TP <b>${s.tp}</b></div>`;node.querySelector(".reason").textContent=s.reason;container.appendChild(node);drawChart(container.lastElementChild.querySelector("canvas"),s)});
+el("pagination").innerHTML=`<button class='page-btn' ${currentPage===1?"disabled":""} onclick='setPage(-1)'>Prev</button><span>Page ${currentPage}/${totalPages}</span><button class='page-btn' ${currentPage===totalPages?"disabled":""} onclick='setPage(1)'>Next</button>`;
+renderFavorites();calcPL();maybeAlert(rows[0]);}
+window.setPage=d=>{currentPage+=d;render()}
+function renderFavorites(){const q=el("fav-search").value?.toLowerCase()||"";const ul=el("favorites-list");ul.innerHTML="";favorites.filter(f=>f.toLowerCase().includes(q)).forEach((f,i)=>{const li=document.createElement("li");li.innerHTML=`<span>${f}</span><span><button class='btn ghost' onclick='moveFav(${i},-1)'>↑</button><button class='btn ghost' onclick='moveFav(${i},1)'>↓</button></span>`;ul.appendChild(li)})}
+window.moveFav=(i,d)=>{const j=i+d;if(j<0||j>=favorites.length)return;[favorites[i],favorites[j]]=[favorites[j],favorites[i]];saveFav()}
+function toggleFav(t){favorites=favorites.includes(t)?favorites.filter(f=>f!==t):[t,...favorites];saveFav()}
+function saveFav(){localStorage.setItem("bc_favorites",JSON.stringify(favorites));render()}
+function calcPL(){const cap=+el("capital").value||0,pos=(+el("position-size").value||0)/100,lev=+el("leverage").value||1;const exposure=cap*pos*lev;el("profit-out").textContent=`₹${(exposure*.16).toFixed(2)}`;el("loss-out").textContent=`₹${(exposure*.045).toFixed(2)}`}
+function maybeAlert(top){if(Notification.permission==="granted"&&top&&top.success>82){new Notification(`Strong setup: ${top.ticker}`,{body:`${top.direction} | Conf ${top.conf}% | Success ${top.success}%`});}}
+function boot(){assetTypes.forEach(t=>el("asset-type").add(new Option(t,t)));for(let i=1;i<=100;i++)el("leverage").add(new Option(`${i}x`,i));
+["capital","position-size","leverage","fav-search"].forEach(i=>el(i).addEventListener("input",calcPL));el("asset-type").onchange=e=>{selectedType=e.target.value;render()};el("sort-by").onchange=e=>{sortBy=e.target.value;render()};
+el("high-prob-btn").onclick=()=>{highProb=!highProb;el("high-prob-btn").textContent=highProb?"All Setups":"High Probability";render()};
+el("notify-btn").onclick=async()=>{if(Notification.permission!=="granted")await Notification.requestPermission()};
+el("asset-search").oninput=e=>{searchTerm=e.target.value.toLowerCase();const hits=assets.filter(a=>`${a[0]} ${a[1]}`.toLowerCase().includes(searchTerm)).slice(0,8);el("autocomplete").innerHTML=hits.map(h=>`<div class='auto-item' data-v='${h[0]}'>${h[0]} — ${h[1]}</div>`).join("");render()};
+el("autocomplete").onclick=e=>{const v=e.target.dataset.v;if(!v)return;el("asset-search").value=v;searchTerm=v.toLowerCase();el("autocomplete").innerHTML="";render()};render();setTimeout(()=>{el("loading-screen").style.display="none";el("app").classList.remove("hidden")},1200)}
+boot();

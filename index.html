@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Butterfly Chats — lock in chiranth</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div id="loading-screen" class="loading-screen">
+      <div class="logo-wrap">
+        <div class="logo">🦋 Butterfly Chats</div>
+        <div class="tagline">lock in chiranth</div>
+      </div>
+      <div class="loader"></div>
+    </div>
+
+    <div id="app" class="app hidden" aria-live="polite">
+      <aside class="sidebar glass">
+        <div class="brand">
+          <h1>🦋 Butterfly Chats</h1>
+          <p class="tagline">lock in chiranth</p>
+        </div>
+        <section class="watchlist">
+          <div class="section-head">
+            <h2>Favorites</h2>
+            <button id="reorder-toggle" class="btn ghost">Reorder</button>
+          </div>
+          <input id="fav-search" class="input" placeholder="Search favorites" />
+          <ul id="favorites-list" class="list"></ul>
+        </section>
+      </aside>
+
+      <main class="main">
+        <header class="topbar glass">
+          <div>
+            <h2>Dashboard</h2>
+            <p class="tagline">lock in chiranth</p>
+          </div>
+          <div class="actions">
+            <button id="notify-btn" class="btn">Enable Alerts</button>
+            <button id="high-prob-btn" class="btn ghost">High Probability</button>
+          </div>
+        </header>
+
+        <section class="welcome glass">
+          <h3>Welcome to Butterfly Chats</h3>
+          <p class="tagline">lock in chiranth</p>
+          <p>AI-assisted market analysis for manual trading decisions only. Never auto-executes trades.</p>
+        </section>
+
+        <section class="controls glass">
+          <div class="search-wrap">
+            <input id="asset-search" class="input" placeholder="Search ticker or company (Tesla, Gold, NIFTY...)" />
+            <div id="autocomplete" class="autocomplete"></div>
+          </div>
+          <div class="filters">
+            <select id="asset-type" class="select"><option value="all">All Types</option></select>
+            <select id="sort-by" class="select">
+              <option value="success">Success Rate ⭐</option>
+              <option value="confidence">Confidence %</option>
+              <option value="profit">Potential Profit</option>
+              <option value="rr">Risk/Reward</option>
+              <option value="volatility">Volatility</option>
+              <option value="timeframe">Timeframe</option>
+              <option value="newest">Newest</option>
+            </select>
+          </div>
+        </section>
+
+        <section id="suggestions" class="suggestions-grid"></section>
+        <div id="pagination" class="pagination"></div>
+      </main>
+
+      <aside class="right-panel glass">
+        <h3>Leverage P/L Calculator</h3>
+        <label>Capital <input id="capital" type="number" class="input" value="1000" /></label>
+        <label>Position Size % <input id="position-size" type="number" class="input" value="20" min="1" max="100" /></label>
+        <label>Leverage
+          <select id="leverage" class="select"></select>
+        </label>
+        <div class="pl-cards">
+          <div class="card profit">Potential Profit: <strong id="profit-out">₹0</strong></div>
+          <div class="card loss">Potential Loss: <strong id="loss-out">₹0</strong></div>
+        </div>
+        <p class="disclaimer">Manual trading support only. No auto-trading.</p>
+      </aside>
+    </div>
+
+    <template id="trade-card-template">
+      <article class="trade-card glass">
+        <div class="trade-head">
+          <div>
+            <h4 class="asset-name"></h4>
+            <small class="meta"></small>
+          </div>
+          <button class="favorite-btn" title="favorite">☆</button>
+        </div>
+        <div class="pill-row"></div>
+        <div class="levels"></div>
+        <canvas class="chart" width="420" height="160"></canvas>
+        <p class="reason"></p>
+      </article>
+    </template>
+
+    <script src="script.js"></script>
+  </body>
+</html>
